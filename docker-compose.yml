@@ -1,0 +1,68 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: uni_app
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [uninet]
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: uni_nginx
+    ports:
+      - "8090:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks: [uninet]
+
+  mysql:
+    image: mysql:8.4
+    container_name: uni_mysql
+    # Credentials come from the project .env (same values Laravel uses).
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_DATABASE:?set DB_DATABASE in .env}
+      MYSQL_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      - "3307:3306"
+    volumes:
+      - uni_mysql_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [uninet]
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: uni_pma
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 256M
+    ports:
+      - "8091:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [uninet]
+
+networks:
+  uninet:
+    driver: bridge
+
+volumes:
+  uni_mysql_data:
