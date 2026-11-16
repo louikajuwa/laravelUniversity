@@ -123,3 +123,7 @@ The app container is named `uni_app`, so `docker exec -it uni_app bash` works to
 /api/admin/users/{list,create,update,toggle-active,reset-password}
 /api/admin/{settings/get,settings/update,stats,audit/list}
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
